@@ -14,4 +14,5 @@ void draw_fire(int y, int x);
 void drop_fire(int y, int x);
 void update_fire_position(Fire *fire);
 void update_fighters_and_fires(int fighterspawner) ;
+void ammocollisionwithfighter();
 #endif

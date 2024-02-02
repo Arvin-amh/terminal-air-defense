@@ -14,5 +14,6 @@ void update_bombers_and_bombs(int bomberspawner);
 void check_bomb_collisions(int plane_x, int plane_y, int *plane_health);
 void handle_bomber(int *frame_count ,int *x,int *y, int *health);
 void clear_bomber(int y, int x);
+void ammocollisonwithbomber();
 
-#endif // BOMBER_H
+#endif

@@ -8,8 +8,10 @@
 #include "bomber.h"
 #include "fighter.h"
 #include "healer.h"
+#include "drone.h"
+#include "ammo.h"
 
-#include <ncurses.h>
+#include <ncurses.h>    
 #include <menu.h>
 #include <string.h>
 #include <stdlib.h>
@@ -17,9 +19,9 @@
 #include <time.h>
 #include <stdbool.h>
 
-Ammo ammos[100];
+Ammo ammos[MAX_AMMO];
 int ammo_count = 0;
-AirMine airMines[3000];
+AirMine airMines[MAX_AIR_MINES];
 Bomber bombers[MAX_BOMBERS];
 Bomb bombs[MAX_BOMBS];
 int bomber_count = 0;
@@ -31,155 +33,40 @@ Fire fires[MAX_FIRES];
 int fire_count = 0 ;
 Healer healers[MAX_HEALERS];
 int healerCount = 0;
+Drone drones[MAX_DRONES];
+int droneCount = 0;
+
+// 0to9 kam be ziad
+int AIR_MINE_SPEED = 3; 
+int BOMBER_SPEED = 2;
+int FIGHTER_SPEED = 7;
+int HEALER_SPEED = 7;
+int DRONE_SPEED = 5;
+int BOMB_SPEED=1 ;
+int FIRE_SPEED = 9;
+
+int BOMBER_HEALTH=4 ;
+int HEALER_HEALTH=3 ;
+int DRONE_HEALTH=3 ;
+int AIR_MINE_HEALTH=5 ;
+int FIGHTER_HEALTH=5 ;
+
+int AIRMINE_DAMAGE = 10 ;
+int FIGHTER_DAMAGE = 10 ;
+int DRONE_DAMAGE = 10 ;
+int HEALER_DAMAGE = 10 ;
+int BOMB_DAMAGE = 20 ; 
+int BOMBER_DAMAGE = 10 ;
+int FIRE_DAMAGE = 5 ;
 
 
-void clear_ammo(int y, int x) {
-    mvprintw(y, x, " ");
-}
-
-void update_ammo_position(Ammo *ammo) {
-    if (ammo->active)
-        ammo->y--;
-    else
-        clear_ammo(ammo->y, ammo->x);
-}
-
-void draw_ammo(int y, int x) {
-    attron(COLOR_PAIR(1));
-    mvprintw(y, x, " ");
-    attroff(COLOR_PAIR(1));
-}
-
-void update_ammos(int *frame_count) {
-    for (int i = 0; i < ammo_count; i++) {
-        clear_ammo(ammos[i].y, ammos[i].x);
-        if (*frame_count % AMMO_SPEED == 0) {
-            update_ammo_position(&ammos[i]);
-        }
-        if (ammos[i].active)
-            draw_ammo(ammos[i].y, ammos[i].x);
-    }
-    (*frame_count) ++ ;
-}
-
-void ammocollisonwithairmine(){
-    for (int i = 0; i < airMineCount; i++) {
-        if (airMines[i].active) {
-            // Check for a collision with the ammo
-            for (int j = 0; j < ammo_count; j++) {
-                bool collision_detected = false;
-                for (int dx = -2; dx <= 4 && !collision_detected; dx++) {
-                    for (int dy = -2; dy <= 2 && !collision_detected; dy++) {
-                        if (ammos[j].y == airMines[i].y + dy && ammos[j].x == airMines[i].x + dx && ammos[j].active) {
-                            // Decrease the hit points of the air mine
-                            airMines[i].hit_points--;
-
-                            // Deactivate the ammo immediately when a collision happens
-                            ammos[j].active = false;
-
-                            // Set the flag to true to exit the loops
-                            collision_detected = true;
-                        }
-                    }
-                }
-            }
-            // If the air mine has no more hit points, clear it and deactivate it
-            if (airMines[i].hit_points <= 0) {
-                clear_air_mine(airMines[i].y, airMines[i].x);
-                airMines[i].active = false;
-            }
-        }
-    }
-}
-void ammocollisonwithbomber(){
-    for (int i = 0; i < bomber_count; i++) {
-        if (bombers[i].active) {
-            // Check for a collision with the ammo
-            for (int j = 0; j < ammo_count; j++) {
-                bool collision_detected = false;
-                for (int dx = -2; dx <= 15 && !collision_detected; dx++) {
-                    for (int dy = -2; dy <= 2 && !collision_detected; dy++) {
-                        if (ammos[j].y == bombers[i].y + dy && ammos[j].x == bombers[i].x + dx && ammos[j].active) {
-                            // Decrease the hit points of the air mine
-                            bombers[i].health--;
-
-                            // Deactivate the ammo immediately when a collision happens
-                            ammos[j].active = false;
-
-                            // Set the flag to true to exit the loops
-                            collision_detected = true;
-                        }
-                    }
-                }
-            }
-            // If the air mine has no more hit points, clear it and deactivate it
-            if (bombers[i].health <= 0) {
-                clear_bomber(bombers[i].y, bombers[i].x);
-                bombers[i].active = false;
-            }
-        }
-    }
-}
-void ammocollisionwithfighter() {
-    for (int i = 0; i < fighterCount; i++) {
-        if (fighters[i].active) {
-            // Check for a collision with the ammo
-            for (int j = 0; j < ammo_count; j++) {
-                bool collision_detected = false;
-                for (int dx = -2; dx <= 26 && !collision_detected; dx++) {
-                    for (int dy = -2; dy <= 2 && !collision_detected; dy++) {
-                        if (ammos[j].y == fighters[i].y + dy && ammos[j].x == fighters[i].x + dx && ammos[j].active) {
-                            // Decrease the hit points of the fighter
-                            fighters[i].hit_points--;
-
-                            // Deactivate the ammo immediately when a collision happens
-                            ammos[j].active = false;
-
-                            // Set the flag to true to exit the loops
-                            collision_detected = true;
-                        }
-                    }
-                }
-            }
-            // If the fighter has no more hit points, clear it and deactivate it
-            if (fighters[i].hit_points <= 0) {
-                clear_fighter(fighters[i].y, fighters[i].x);
-                fighters[i].active = false;
-            }
-        }
-    }
-}
-void ammocollisionwithhealer() {
-    for (int i = 0; i < healerCount; i++) {
-        if (healers[i].active) {
-            // Check for a collision with the ammo
-            for (int j = 0; j < ammo_count; j++) {
-                bool collision_detected = false;
-                for (int dx = -2; dx <= 26 && !collision_detected; dx++) {
-                    for (int dy = -2; dy <= 2 && !collision_detected; dy++) {
-                        if (ammos[j].y == healers[i].y + dy && ammos[j].x == healers[i].x + dx && ammos[j].active) {
-                            // Decrease the hit points of the healer
-                            healers[i].hit_points--;
-
-                            // Deactivate the ammo immediately when a collision happens
-                            ammos[j].active = false;
-
-                            // Set the flag to true to exit the loops
-                            collision_detected = true;
-                        }
-                    }
-                }
-            }
-            // If the healer has no more hit points, draw ++ and deactivate it
-            if (healers[i].hit_points <= 0) {
-                healers[i].display_as_plus = true;
-                healers[i].active = false;
-            }
-        } else if (healers[i].display_as_plus) {
-            draw_plus(healers[i].y, healers[i].x+3);
-        }
-    }
-}
+int AIR_MINE_SPAWN_SPEED ;
+int BOMBER_SPAWN_SPEED ;
+int FIGHTER_SPAWN_SPEED ;//(0to100 --> ziad be kam)
+int HEALER_SPAWN_SPEED;
+int DRONE_SPAWN_SPEED ; //ziad be kam
+int FIRE_RATE =10; //(0to100 -->kam be ziad )
+int diff = 1;
 
 
 void display_score(int score) {
@@ -204,68 +91,135 @@ void display_health(int health, int max_x) {
         mvprintw(1, max_x - 20 + i*2, "  ");
     }
     attroff(COLOR_PAIR(1));
+    attron(COLOR_PAIR(2));
+    for (int i = 0; i < 10-healthBars; i++) {
+        mvprintw(1, max_x -20 + healthBars*2 + i*2, "  ");
+    }
+    attroff(COLOR_PAIR(2));
 }
 
 void update_score(int *frame_count, int *score) {
-    (*frame_count)++;
-    if (*frame_count % 30 == 0) {
+    if (*frame_count % 5 == 0) {
         (*score)++;
     }
     display_score(*score);
 }
 
-void displacement_controller(char c , WINDOW *win , int *y , int *x , int *counter ){
+void difficulty(int diff){
+    if (diff == 1) {
+        // Easy
+        // (ziad be kam)
+        AIR_MINE_SPEED = 2;
+        BOMBER_SPEED = 4;
+        FIGHTER_SPEED = 6;
+        HEALER_SPEED = 4;
+        DRONE_SPEED = 7;
+        
+        //( ziad be kam)
+        AIR_MINE_SPAWN_SPEED=100 ;
+        BOMBER_SPAWN_SPEED =100;
+        FIGHTER_SPAWN_SPEED =40 ;
+        HEALER_SPAWN_SPEED=70;
+        DRONE_SPAWN_SPEED =60;
+        
+    } else if (diff == 2) {
+        // Medium
+        AIR_MINE_SPEED = 5;
+        BOMBER_SPEED = 3;
+        FIGHTER_SPEED = 7;
+        HEALER_SPEED = 7;
+        DRONE_SPEED = 8;
+
+        //(ziad be kam)
+        AIR_MINE_SPAWN_SPEED=100 ;
+        BOMBER_SPAWN_SPEED =100;
+        FIGHTER_SPAWN_SPEED =40;
+        HEALER_SPAWN_SPEED=70;
+        DRONE_SPAWN_SPEED =50;
+        
+    } else if (diff == 3) {
+        // Hard
+        AIR_MINE_SPEED = 9;
+        BOMBER_SPEED = 1;
+        FIGHTER_SPEED = 8;
+        HEALER_SPEED = 8;
+        DRONE_SPEED = 9;
+
+        //( ziad be kam)
+        AIR_MINE_SPAWN_SPEED=100 ;
+        BOMBER_SPAWN_SPEED =100;
+        FIGHTER_SPAWN_SPEED =40 ;//(0to100 --> ziad be kam)
+        HEALER_SPAWN_SPEED=70;
+        DRONE_SPAWN_SPEED =40;
+    }
+}
+
+void mainloop(char c , WINDOW *win , int *y , int *x , int *counter ){
+
+    difficulty(diff);
+    srand(time(NULL));
     time_t start_time = time(NULL);
-    int new_y, new_x;
     int max_y, max_x;
-    Ammo new_ammo;
     getmaxyx(win, max_y, max_x);
+
     int score = 0;
+    int health = 100;
+
     int frame_count = 0;
-    int airMineMoveCounter = 0;
+    int airMineSpawner = 0;
     int bomberspawner = 0;
     int fighterspawner=0;
     int healerspawner=0;
-    int health = 100; 
+    int dronespawner=0 ;
+    int reminder =0;
     nodelay(win, TRUE);
     while (1){
         c = getch();
-        if (c == 'q' || c == 'Q') break;
-        new_y = *y;
-        new_x = *x;
-        clear();
-        if (c != ERR){
-            handle_input(c, y, x, counter, win, max_y, max_x);
-        }
+        handle_input(c, y, x, counter, win, max_y, max_x);
         planeshape(*y, *x);
-        handle_airmine(&airMineMoveCounter, y, x, win, max_y, max_x, score, &health , start_time);
         update_ammos(&frame_count);
-        ammocollisonwithairmine();
-        ammocollisonwithbomber();
-        ammocollisionwithfighter();
-        ammocollisionwithhealer();
-        move_plus_down();
-        check_plus_collisions(*x, *y, &health);
         update_score(&frame_count, &score);
         display_health(health, max_x);
-        handle_bomber(&bomberspawner,x,y,&health);
-        handle_fighter(&fighterspawner,x,y,&health);
-        handle_healer(&healerspawner,x,y,&health);
+        handle_airmine(&airMineSpawner, x, y, &health);
+        handle_drone(&dronespawner,x,y,&health);
+        if (score>=50)
+            handle_bomber(&bomberspawner,x,y,&health);
+        if (score>=100)
+            handle_fighter(&fighterspawner,x,y,&health);
+        if (score>=150)
+            handle_healer(&healerspawner,x,y,&health);
+        if (score>=200)
+            handle_drone(&dronespawner,x,y,&health);
+        if (score>=250){
+            reminder = (score-200) / 50 ;
+            if (reminder %4 == 0)
+                handle_airmine(&airMineSpawner, x, y, &health);
+            if (reminder %4 == 1)
+                handle_bomber(&bomberspawner,x,y,&health);
+            if (reminder %4 == 2){
+                handle_fighter(&fighterspawner,x,y,&health);
+                handle_healer(&healerspawner,x,y,&health);
+            }
+            if (reminder %4 == 3)
+                handle_drone(&dronespawner,x,y,&health);
+
+        }
+
         if (health <= 0){
             gameover_window(win, max_y, max_x, score, start_time);
             return ; 
         }
-        // Refresh the window
-        refresh();
-        struct timespec ts;
-        ts.tv_sec = 0;
-        ts.tv_nsec = 50000000;
-        nanosleep(&ts, NULL);
 
+
+        refresh();
+        usleep(50000);
+        clear();
+        frame_count++;
     }
     delwin(win);
     endwin();
 }
+
 int main() {
     // Initialize ncurses
     initscr();
@@ -273,10 +227,7 @@ int main() {
     noecho();
     curs_set(0);
     nodelay(stdscr, TRUE);
-    start_menu();
-    // Start function code
-    int counter = 1;
-    char c ;
+
     start_color();
     init_pair(3,COLOR_RED,COLOR_WHITE);
     init_pair(1,COLOR_RED,COLOR_GREEN);
@@ -286,20 +237,22 @@ int main() {
     init_pair(6,COLOR_WHITE,COLOR_BLACK);
     init_pair(7,COLOR_WHITE,COLOR_YELLOW);
     init_pair(8,COLOR_GREEN,COLOR_BLACK);
+    init_pair(9,COLOR_YELLOW,COLOR_BLACK); 
+    init_pair(11,COLOR_CYAN,COLOR_BLACK);
+    init_pair(12, COLOR_WHITE, COLOR_BLACK);
 
+    start_menu(); 
     WINDOW *start;
     int rows, cols;
-    getmaxyx(stdscr, rows, cols); // get the number of rows and columns
-    int y = rows - 13; // start from the bottom of the screen
-    int x = cols / 2 - 10; // start from the middle of the screen
-    start = newwin(rows, cols, 0, 0); // create a new window with the maximum number of rows and columns
-    wrefresh(start);
-    planeshape(y,x);
-    wrefresh(start);
-    displacement_controller(c,start,&y,&x,&counter);
-
-    // End ncurses
+    repeat :
+    getmaxyx(stdscr, rows, cols);
+    int y = rows - 13;
+    int x = cols / 2 - 10; 
+    start = newwin(rows, cols, 0, 0);
+    int counter = 1;
+    char c = '\0';
+    mainloop(c,start,&y,&x,&counter);
+    goto repeat ;
     endwin();
-
     return 0;
 }

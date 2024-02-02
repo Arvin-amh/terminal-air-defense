@@ -3,53 +3,78 @@
 #include <string.h>
 #include <stdio.h>
 #include <unistd.h>
+#include "globals.h"
 #include "gameover.h"
 #include "menu.h"
+void reset_game() {
+    ammo_count = 0;
+    bomber_count = 0;
+    bomb_count = 0;
+    airMineCount = 0;
+    fighterCount = 0;
+    fire_count = 0;
+    healerCount = 0;
+    droneCount = 0;
 
+    for (int i = 0; i < MAX_AMMO; i++) {
+        ammos[i].active = false;
+    }
+    for (int i = 0; i < MAX_AIR_MINES; i++) {
+        airMines[i].active = false;
+    }
+    for (int i = 0; i < MAX_BOMBERS; i++) {
+        bombers[i].active = false;
+    }
+    for (int i = 0; i < MAX_BOMBS; i++) {
+        bombs[i].active = false;
+    }
+    for (int i = 0; i < MAX_FIGHTERS; i++) {
+        fighters[i].active = false;
+    }
+    for (int i = 0; i < MAX_FIRES; i++) {
+        fires[i].active = false;
+    }
+    for (int i = 0; i < MAX_HEALERS; i++) {
+        healers[i].active = false;
+    }
+    for (int i = 0; i < MAX_DRONES; i++) {
+        drones[i].active = false;
+    }
+}
 void gameover_window(WINDOW *win, int max_y, int max_x, int score, time_t start_time){
-    // Calculate the game duration
+    start_color();
+    init_pair(4,COLOR_RED,COLOR_BLACK);
     time_t end_time = time(NULL);
     double duration = difftime(end_time, start_time);
-
-    // Create a new window
     WINDOW *end_win = newwin(max_y, max_x, 0, 0);
-    keypad(end_win, TRUE); // Enable the keypad of the user's terminal
+    keypad(end_win, TRUE);
 
-    // Print "YOU LOSE" at the center of the new window
-    mvwprintw(end_win, max_y / 2, (max_x - strlen("YOU LOSE")) / 2, "YOU LOSE");
+    wattron(end_win, COLOR_PAIR(4));
+    mvwprintw(end_win, max_y / 2 - 10, (max_x - 40) / 2, " __   _____  _   _   _    ___  ___ ___ ");
+    mvwprintw(end_win, max_y / 2 - 9, (max_x - 40) / 2, " \\ \\ / / _ \\| | | | | |  / _ \\/ __| __|");
+    mvwprintw(end_win, max_y / 2 -8, (max_x - 40) / 2, "  \\ V / (_) | |_| | | |_| (_) \\__ \\ _| ");
+    mvwprintw(end_win, max_y / 2 -7, (max_x - 40) / 2, "   |_| \\___/ \\___/  |____\\___/|___/___|");
+    wattron(end_win, COLOR_PAIR(8));
 
-    // Create a string to hold the score message
     char score_message[50];
-    sprintf(score_message, "Score: %d", score);
-
-    // Print the score below the "YOU LOSE" message
+    sprintf(score_message, "SCORE : %d", score);
     mvwprintw(end_win, max_y / 2 + 1, (max_x - strlen(score_message)) / 2, score_message);
-
-    // Ask for the player's name
     char player_name[50];
     mvwprintw(end_win, max_y / 2 + 5, (max_x - strlen("ENTER YOU NAME")) / 2, "ENTER YOU NAME");
-    echo(); // Enable echoing of input characters
-    wmove(end_win, max_y / 2 + 7, (max_x - strlen("ENTER YOU NAME")) / 2 + 4); // Move the cursor to the input position
-    wgetnstr(end_win, player_name, 49); // Get the player's name
-
-    // Print the player's name at the top of the screen
-    mvwprintw(end_win, 0, 0, "Player: %s", player_name);
-
-    // Save the player's name, score, start time, and game duration to a file
+    echo();
+    wmove(end_win, max_y / 2 + 7, (max_x - strlen("ENTER YOU NAME")) / 2 + 4);
+    wgetnstr(end_win, player_name, 49); 
     FILE *file = fopen("records.txt", "a");
-    fprintf(file, "Player: %s \nScore: %d \nStart time: %sGame duration: %.2f seconds\n\n", player_name, score, ctime(&start_time), duration);
+    fprintf(file, "Player: %s \nScore: %d \nStart time: %sGame duration: %.2f seconds\n\n-------------------\n", player_name, score, ctime(&start_time), duration);
     fclose(file);
 
-    // Refresh the new window to show the message
+
+    reset_game();
     start_menu();
     refresh();
-    // Wait for a while so the player can see the message
     usleep(1000000);
-    // Delete the old window
     delwin(win);
-    // End the ncurses mode
     endwin();
-    // End the function
     return;
 }
 

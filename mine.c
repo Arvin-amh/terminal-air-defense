@@ -1,18 +1,9 @@
-#include "mine.h"
 #include "globals.h"
-#include <stdlib.h>
-#include "gameover.h"
 
 void clear_air_mine(int y, int x) {
     mvprintw(y, x, "     ");
     mvprintw(y+1, x, "     ");
     mvprintw(y+2, x, "     ");
-}
-
-void update_air_mine_position(AirMine *airMine) {
-    airMine->prev_x = airMine->x;
-    airMine->prev_y = airMine->y;
-    airMine->y++;
 }
 
 void draw_air_mine(int y, int x) {
@@ -29,46 +20,77 @@ void draw_air_mine(int y, int x) {
     attroff(COLOR_PAIR(7));
 }
 
-void handle_mine_spawn() {
-    if (rand() % 100 < MINE_SPAWN_CHANCE && airMineCount < MAX_AIR_MINES) {
-        airMines[airMineCount].x = rand() % SCREEN_WIDTH;
-        airMines[airMineCount].y = 0;
-        airMines[airMineCount].active = true;
-        airMines[airMineCount].hit_points = 3; // For example, each air mine takes 3 hits to destroy
-        airMineCount++;
+void update_air_mine_position(AirMine *airMine) {
+    if (airMine->active) {
+        airMine->y += 1;
     }
 }
 
-void check_collision_with_ship(int airMineIndex, int x, int y, WINDOW *win, int max_y, int max_x, int *score, int *health , time_t start_time) {
-    for (int j = 0; j < PLANE_WIDTH; j++) {
-        for (int k = 0; k < PLANE_HEIGHT; k++) {
-            if (airMines[airMineIndex].x == x + j && airMines[airMineIndex].y == y + k) {
-                (*health) -= 10; // reduce health by 10
-                // Clear and deactivate the air mine
-                clear_air_mine(airMines[airMineIndex].y, airMines[airMineIndex].x);
-                airMines[airMineIndex].active = false;
-            }
-        }
-    }
+void handle_air_mine_spawn() {
+    airMines[airMineCount].x = rand() % (SCREEN_WIDTH-20) + 5;
+    airMines[airMineCount].y = 0;
+    airMines[airMineCount].active = true;
+    airMines[airMineCount].hit_points = AIR_MINE_HEALTH;
+    airMineCount++;
 }
 
-void handle_airmine(int *airMineMoveCounter, int *y, int *x, WINDOW *win, int max_y, int max_x, int score,int *health , time_t start_time) {
-    handle_mine_spawn();
-    (*airMineMoveCounter)++;
-    if (*airMineMoveCounter >= AIR_MINE_MOVE_DELAY) {
-        for (int i = 0; i < airMineCount; i++) {
-            if (airMines[i].active) {
-                clear_air_mine(airMines[i].prev_y, airMines[i].prev_x);
-                update_air_mine_position(&airMines[i]);
-                check_collision_with_ship(i, *x, *y, win, max_y, max_x, &score, health , start_time);
-            }
-        }
-        *airMineMoveCounter = 0;
-    }
+
+void update_air_mines(int airMineSpawner) {
     for (int i = 0; i < airMineCount; i++) {
         if (airMines[i].active) {
             draw_air_mine(airMines[i].y, airMines[i].x);
-            check_collision_with_ship(i, *x, *y, win, max_y, max_x, &score, health , start_time);
+        }
+        if (airMineSpawner % (10-AIR_MINE_SPEED) == 0) {
+            update_air_mine_position(&airMines[i]);
         }
     }
+}
+
+void check_air_mine_collisions(int plane_x, int plane_y, int *plane_health) {
+    for (int i = 0; i < airMineCount; i++) {
+        if (airMines[i].active) {
+            for (int j = 0; j < PLANE_WIDTH; j++) {
+                for (int k = 0; k < PLANE_HEIGHT; k++) {
+                    if (plane_x + j >= airMines[i].x && plane_x + j <= airMines[i].x + 5 && 
+                        plane_y + k >= airMines[i].y && plane_y + k <= airMines[i].y + 2) {
+                        (*plane_health) -= AIRMINE_DAMAGE;
+                        airMines[i].active = false;
+                        return ;
+                    }
+                }
+            }
+        }
+    }
+}
+
+void ammocollisionwithairmine() {
+    for (int i = 0; i < airMineCount; i++) {
+        if (airMines[i].active) {
+            for (int j = 0; j < ammo_count; j++) {
+                bool collision_detected = false;
+                for (int dx = -1; dx <= 4 && !collision_detected; dx++) {
+                    for (int dy = -2; dy <= 2 && !collision_detected; dy++) {
+                        if (ammos[j].y == airMines[i].y + dy && ammos[j].x == airMines[i].x + dx && ammos[j].active) {
+                            airMines[i].hit_points--;
+                            ammos[j].active = false;
+                            collision_detected = true;
+                        }
+                    }
+                }
+            }
+            if (airMines[i].hit_points <= 0) {
+                clear_air_mine(airMines[i].y, airMines[i].x);
+                airMines[i].active = false;
+            }
+        }
+    }
+}
+
+void handle_airmine(int *airMineSpawner ,int *x,int *y, int *health){
+    if (*airMineSpawner % AIR_MINE_SPAWN_SPEED == 0)
+        handle_air_mine_spawn();
+    update_air_mines(*airMineSpawner);
+    check_air_mine_collisions(*x, *y, health);
+    ammocollisionwithairmine();
+    (*airMineSpawner)++;
 }

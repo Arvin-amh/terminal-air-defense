@@ -15,4 +15,5 @@ void draw_healers();
 void update_healers(int healerspawner);
 void check_healer_collisions(int plane_x, int plane_y, int *plane_health);
 void handle_healer(int *healerspawner,int *x,int *y, int *health);
+void ammocollisionwithhealer();
 #endif
