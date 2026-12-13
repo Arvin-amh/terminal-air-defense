@@ -49,7 +49,6 @@ extern int HEALER_DAMAGE ;
 extern int BOMB_DAMAGE ; 
 extern int BOMBER_DAMAGE;
 extern int FIRE_DAMAGE ;
-extern int score ;
 
 
 extern int diff; 

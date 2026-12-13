@@ -63,7 +63,7 @@ void check_air_mine_collisions(int plane_x, int plane_y, int *plane_health) {
     }
 }
 
-void ammocollisionwithairmine() {
+static void ammocollisionwithairmine(int *score) {
     for (int i = 0; i < airMineCount; i++) {
         if (airMines[i].active) {
             for (int j = 0; j < ammo_count; j++) {
@@ -87,11 +87,11 @@ void ammocollisionwithairmine() {
     }
 }
 
-void handle_airmine(int *airMineSpawner ,int *x,int *y, int *health){
+void handle_airmine(int *airMineSpawner, int *x, int *y, int *health, int *score) {
     if (*airMineSpawner % AIR_MINE_SPAWN_SPEED == 0)
         handle_air_mine_spawn();
     update_air_mines(*airMineSpawner);
     check_air_mine_collisions(*x, *y, health);
-    ammocollisionwithairmine();
+    ammocollisionwithairmine(score);
     (*airMineSpawner)++;
 }

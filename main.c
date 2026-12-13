@@ -180,7 +180,7 @@ void mainloop(char c , WINDOW *win , int *y , int *x , int *counter ){
         update_ammos(&frame_count);
         update_score(&frame_count, &score);
         display_health(health, max_x);
-        handle_airmine(&airMineSpawner, x, y, &health);
+        handle_airmine(&airMineSpawner, x, y, &health, &score);
         //handle_fighter(&fighterspawner,x,y,&health);
         handle_drone(&dronespawner,x,y,&health);
         if (score>=50)
@@ -194,7 +194,7 @@ void mainloop(char c , WINDOW *win , int *y , int *x , int *counter ){
         if (score>=250){
             reminder = (score-200) / 50 ;
             if (reminder %4 == 0)
-                handle_airmine(&airMineSpawner, x, y, &health);
+                handle_airmine(&airMineSpawner, x, y, &health, &score);
             if (reminder %4 == 1)
                 handle_bomber(&bomberspawner,x,y,&health);
             if (reminder %4 == 2){
